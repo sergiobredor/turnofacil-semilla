@@ -5,17 +5,26 @@ async function obtenerServicios() {
   return r.json();
 }
 
+function pesos(valor) {
+  return '$' + valor.toLocaleString('es-CO');
+}
+
 async function cargarServiciosEnLista() {
   const lista = document.getElementById('lista-servicios');
   for (const s of await obtenerServicios()) {
     const li = document.createElement('li');
-    li.textContent = `${s.nombre} (${s.duracion_min} min)`;
+    li.textContent = `${s.nombre} (${s.duracion_min} min) · ${pesos(s.precio)}`;
     lista.appendChild(li);
   }
 }
 
+// R3: se aceptan espacios y guiones; se validan solo los dígitos.
+function normalizarTelefono(valor) {
+  return valor.replace(/[\s-]/g, '');
+}
+
 function telefonoValido(valor) {
-  return /^\d{10}$/.test(valor);
+  return /^\d{10}$/.test(normalizarTelefono(valor));
 }
 
 async function cargarHorarios() {
@@ -45,12 +54,13 @@ async function iniciarFormulario() {
   const form = document.getElementById('form-reserva');
   const boton = document.getElementById('btn-reservar');
   const mensaje = document.getElementById('mensaje');
+  const errorTel = document.getElementById('error-telefono');
   const select = document.getElementById('servicio');
 
   for (const s of await obtenerServicios()) {
     const op = document.createElement('option');
     op.value = s.id;
-    op.textContent = s.nombre;
+    op.textContent = `${s.nombre} · ${pesos(s.precio)}`;
     select.appendChild(op);
   }
 
@@ -59,7 +69,9 @@ async function iniciarFormulario() {
 
   form.addEventListener('input', () => {
     const tel = document.getElementById('telefono').value;
-    boton.disabled = !(form.checkValidity() && telefonoValido(tel));
+    const telOk = telefonoValido(tel);
+    errorTel.textContent = tel && !telOk ? 'Escribe un celular de 10 dígitos (puedes usar espacios).' : '';
+    boton.disabled = !(form.checkValidity() && telOk);
   });
 
   form.addEventListener('submit', async (e) => {
@@ -67,7 +79,7 @@ async function iniciarFormulario() {
     // Fecha y hora locales tal como las escogió la persona: sin convertir a UTC (corrige R1).
     const datos = {
       cliente: document.getElementById('cliente').value,
-      telefono: document.getElementById('telefono').value,
+      telefono: normalizarTelefono(document.getElementById('telefono').value),
       servicio_id: Number(select.value),
       fecha: document.getElementById('fecha').value,
       hora: document.getElementById('hora').value,
