@@ -1,4 +1,4 @@
-:root { --marca: #1f3a5f; --fondo: #f7f7f7; }
+:root { --marca: #b5472f; --fondo: #faf6f2; }
 * { box-sizing: border-box; }
 body { margin: 0; font-family: Arial, sans-serif; background: var(--fondo); color: #222; }
 header { background: var(--marca); color: #fff; padding: 1rem 1.5rem; }
