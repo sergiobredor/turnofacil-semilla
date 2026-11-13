@@ -18,6 +18,29 @@ function telefonoValido(valor) {
   return /^\d{10}$/.test(valor);
 }
 
+async function cargarHorarios() {
+  const fecha = document.getElementById('fecha').value;
+  const servicio = document.getElementById('servicio').value;
+  const selectHora = document.getElementById('hora');
+  selectHora.innerHTML = '';
+  if (!fecha || !servicio) return;
+  const r = await fetch(`/api/disponibilidad?fecha=${fecha}&servicio_id=${servicio}`);
+  const { horarios } = await r.json();
+  if (horarios.length === 0) {
+    const op = document.createElement('option');
+    op.value = '';
+    op.textContent = 'No hay horarios libres este día';
+    selectHora.appendChild(op);
+    return;
+  }
+  for (const h of horarios) {
+    const op = document.createElement('option');
+    op.value = h;
+    op.textContent = h;
+    selectHora.appendChild(op);
+  }
+}
+
 async function iniciarFormulario() {
   const form = document.getElementById('form-reserva');
   const boton = document.getElementById('btn-reservar');
@@ -31,6 +54,9 @@ async function iniciarFormulario() {
     select.appendChild(op);
   }
 
+  document.getElementById('fecha').addEventListener('change', cargarHorarios);
+  select.addEventListener('change', cargarHorarios);
+
   form.addEventListener('input', () => {
     const tel = document.getElementById('telefono').value;
     boton.disabled = !(form.checkValidity() && telefonoValido(tel));
@@ -38,13 +64,13 @@ async function iniciarFormulario() {
 
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
-    const fecha = document.getElementById('fecha').value;
-    const hora = document.getElementById('hora').value;
+    // Fecha y hora locales tal como las escogió la persona: sin convertir a UTC (corrige R1).
     const datos = {
       cliente: document.getElementById('cliente').value,
       telefono: document.getElementById('telefono').value,
       servicio_id: Number(select.value),
-      inicio: new Date(`${fecha}T${hora}`).toISOString(),
+      fecha: document.getElementById('fecha').value,
+      hora: document.getElementById('hora').value,
     };
     const r = await fetch('/api/reservas', {
       method: 'POST',
@@ -53,8 +79,9 @@ async function iniciarFormulario() {
     });
     const cuerpo = await r.json();
     mensaje.textContent = r.ok
-      ? `Listo: tu cita de ${cuerpo.servicio} quedó para el ${cuerpo.fecha} a las ${cuerpo.hora}.`
+      ? `Listo: tu cita número ${cuerpo.id} de ${cuerpo.servicio} quedó para el ${cuerpo.fecha} a las ${cuerpo.hora}.`
       : `No se pudo reservar: ${cuerpo.detail}`;
+    if (r.ok) cargarHorarios();
   });
 }
 

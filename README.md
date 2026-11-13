@@ -28,5 +28,7 @@ pytest -q
 ## Estado
 
 - Reservar una cita: listo.
-- Validación de cruces de horario: **revisar** (solo compara la hora de inicio).
-- Consultar horarios disponibles: pendiente.
+- Horarios disponibles: listo.
+- Validación de cruces: corregida (R2).
+- Horas corridas: corregido (R1).
+- Cancelar y reprogramar: listo (API).
